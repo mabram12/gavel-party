@@ -155,8 +155,8 @@ function stopTimersOnly() { if (MG) { const keep = MG; keep.stop.forEach((f) => 
 // ---------- state ----------
 const saved = (() => { try { return JSON.parse(localStorage.getItem("gavel.setup")) || {}; } catch { return {}; } })();
 const S = { mode: "local", question: saved.question || DECKS[0][2], options: saved.options || DECKS[0][3].slice(), players: saved.players || ["", ""],
-  pool: saved.pool || Object.keys(MINIS), nRounds: saved.nRounds ?? 3, name: saved.name || "", rounds: [], seeds: [], stage: "home", ballots: [], scores: [], done: [], who: 0, round: 0, next: null };
-const persist = () => { try { localStorage.setItem("gavel.setup", JSON.stringify({ question: S.question, options: S.options, players: S.players, pool: S.pool, nRounds: S.nRounds, name: S.name })); } catch {} };
+  pool: saved.pool || Object.keys(MINIS), nRounds: saved.nRounds ?? 3, poolRandom: !!saved.poolRandom, mix: [], name: saved.name || "", rounds: [], seeds: [], stage: "home", ballots: [], scores: [], done: [], who: 0, round: 0, next: null };
+const persist = () => { try { localStorage.setItem("gavel.setup", JSON.stringify({ question: S.question, options: S.options, players: S.players, pool: S.pool, nRounds: S.nRounds, poolRandom: S.poolRandom, name: S.name })); } catch {} };
 const NET = { peer: null, code: null, lobby: [], conns: [], host: null, me: null, view: null, status: "" };
 
 // ---------- scoring (same rules as GameEngine.swift) ----------
@@ -174,7 +174,7 @@ function raceLabel() { const sc = finalists().map(baseScore); if (sc.length < 2)
 
 // What every screen draws from. Guests get this from the host; it never includes anyone's ballot.
 function buildView() {
-  const v = { stage: S.stage, mode: S.mode, question: S.question, options: S.options, players: S.players, rounds: S.rounds, round: S.round, seed: S.seeds[S.round], nRounds: S.nRounds, pool: S.pool,
+  const v = { stage: S.stage, mode: S.mode, question: S.question, options: S.options, players: S.players, rounds: S.rounds, round: S.round, seed: S.seeds[S.round], nRounds: S.nRounds, pool: S.pool, poolRandom: S.poolRandom, mix: S.mix,
     done: S.done.slice(), online: NET.lobby.map((l) => l.online), lobby: NET.lobby.map((l) => l.name), code: NET.code };
   if (["standings", "miniIntro", "mini", "miniResults", "reveal"].includes(S.stage)) Object.assign(v, { finalists: finalists(), base: S.options.map((_, i) => baseScore(i)), survivors: survivors(), race: raceLabel(), champion: S.players.map((_, p) => champion(p)) });
   if (S.stage === "miniResults") v.res = S.players.map((_, p) => [S.scores[S.round][p], norm(S.round, p) * BONUS]);
@@ -223,9 +223,10 @@ function setup(v) {
         + (NET.lobby.length < 2 ? `<p class="muted">Waiting for friends to join…</p>` : "")
       : players.map((p, i) => `<div class="row" style="margin:6px 0"><input class="grow" value="${esc(p)}" placeholder="Player ${i + 1}" maxlength="20" oninput="S.players[${i}]=this.value;persist();document.getElementById('startb').disabled=!(S.players.filter(p=>p.trim()).length>=2&&S.options.length>=2)">
         ${players.length > 2 ? `<button onclick="S.players.splice(${i},1);persist();render()">✕</button>` : ""}</div>`).join("") + (players.length < LOCAL_MAX ? `<button class="wide" onclick="S.players.push('');render()">＋ Add player</button>` : "")}
-    <h3>Showdown</h3><div class="seg">${[0, 1, 2, 3, 4, 5].map((n) => `<button class="${S.nRounds === n ? "on" : ""}" onclick="S.nRounds=${n};persist();share();render()">${n}</button>`).join("")}</div>
-    <p class="muted">${S.nRounds ? `${S.nRounds} round${S.nRounds > 1 ? "s" : ""}, each a random game from the mix below. Each round can swing up to ${BONUS} points per player toward their favourite.` : "No showdown: the secret vote decides."}</p>
-    ${S.nRounds ? `<h3>Games in the mix</h3><div class="chips">${Object.entries(MINIS).map(([k, m]) => `<span class="chip ${S.pool.includes(k) ? "on" : ""}" onclick="togglePool('${k}')">${m.emoji} ${m.title}</span>`).join("")}</div>` : ""}
+    <h3>Showdown rounds</h3><div class="seg">${[0, 1, 2, 3, 4, 5, "?"].map((n) => `<button class="${S.nRounds === n ? "on" : ""}" onclick="S.nRounds=${JSON.stringify(n).replace(/"/g, "'")};persist();share();render()">${n === "?" ? "🎲" : n}</button>`).join("")}</div>
+    <p class="muted">${S.nRounds ? `${S.nRounds === "?" ? "A surprise number of rounds (1 to 5)" : `${S.nRounds} round${S.nRounds > 1 ? "s" : ""}`}, each a random game from ${S.poolRandom ? "a surprise mix" : "the mix below"}. Each round can swing up to ${BONUS} points per player toward their favourite.` : "No showdown: the secret vote decides."}</p>
+    ${S.nRounds ? `<h3>Games in the mix</h3><div class="chips"><span class="chip ${S.poolRandom ? "on" : ""}" onclick="S.poolRandom=!S.poolRandom;persist();share();render()">🎲 Surprise mix</span></div>
+      ${S.poolRandom ? `<p class="muted">A random set of 2 to ${Object.keys(MINIS).length} games is picked when you start, and revealed in the showdown.</p>` : `<div class="chips" style="margin-top:8px">${Object.entries(MINIS).map(([k, m]) => `<span class="chip ${S.pool.includes(k) ? "on" : ""}" onclick="togglePool('${k}')">${m.emoji} ${m.title}</span>`).join("")}</div>`}` : ""}
     <div style="flex:1;min-height:16px"></div><button class="gold wide" id="startb" onclick="start()" ${canStart ? "" : "disabled"}>Start</button>
     ${host ? "" : `<button class="wide" style="margin-top:8px" onclick="go('home')">‹ Back</button>`}`;
 }
@@ -239,7 +240,10 @@ function start() {
   if (S.players.length < 2) return toast("You need at least 2 players");
   persist();
   const r = rng(Date.now() ^ Math.floor(Math.random() * 1e9)); let bag = [];
-  S.rounds = []; for (let k = 0; k < S.nRounds; k++) { if (!bag.length) bag = shuffle(S.pool, r).filter((g) => g !== S.rounds[k - 1] || S.pool.length === 1); S.rounds.push(bag.shift()); }
+  const all = Object.keys(MINIS), n = S.nRounds === "?" ? 1 + Math.floor(r() * 5) : S.nRounds;
+  S.mix = S.poolRandom ? shuffle(all, r).slice(0, 2 + Math.floor(r() * (all.length - 1))) : S.pool.filter((k) => MINIS[k]);
+  if (!S.mix.length) S.mix = all;
+  S.rounds = []; for (let k = 0; k < n; k++) { if (!bag.length) bag = shuffle(S.mix, r).filter((g) => g !== S.rounds[k - 1] || S.mix.length === 1); S.rounds.push(bag.shift()); }
   S.seeds = S.rounds.map(() => Math.floor(r() * 2 ** 31));
   S.ballots = S.players.map(() => null); S.scores = S.rounds.map(() => S.players.map(() => 0)); S.done = S.players.map(() => false); draft = null;
   if (S.mode === "local") go("handoff", { who: 0, next: "ballot" }); else go("ballot", { round: 0 });
@@ -286,6 +290,7 @@ function standings(v) {
       <div class="bar"><div style="width:${v.base[i] / max * 100}%"></div></div></div>`).join("")}</div>
     ${out.length ? `<div class="card"><h3 style="margin-top:0">Vetoed</h3>${out.map((i) => `<span class="chip" style="display:inline-flex;margin:3px;text-decoration:line-through">🚫 ${esc(v.options[i])}</span>`).join("")}</div>` : ""}
     ${S.mode !== "local" && go2 ? `<p class="muted center">You're powering up <b>${esc(v.options[v.champion[myIndex()]])}</b> in the showdown.</p>` : ""}
+    ${go2 && (v.poolRandom || v.nRounds === "?") ? `<div class="card center"><div class="muted">🎲 Surprise showdown</div><b>${v.rounds.length} round${v.rounds.length > 1 ? "s" : ""}</b> from ${v.mix.map((k) => MINIS[k].emoji).join(" ")}</div>` : ""}
     <p class="center"><b>${v.race}</b></p><div style="flex:1"></div>
     ${isHost() ? `<button class="gold wide" onclick="${go2 ? "go('miniIntro',{round:0})" : "go('reveal')"}">${go2 ? `On to the showdown (${v.rounds.length} round${v.rounds.length > 1 ? "s" : ""})` : "Reveal the winner"}</button>` : hostWait(v)}`;
 }
@@ -412,7 +417,7 @@ function lobbyGuest(v) {
   $.innerHTML = `<h1>🔨 Gavel</h1><div class="card center"><div class="muted">You're in room</div><div class="code">${esc(NET.code)}</div><div class="muted">Waiting for ${esc(v.lobby[0] || "the host")} to start…</div></div>
     <h3>The question</h3><div class="card"><b>${esc(v.question)}</b><div class="chips" style="margin-top:8px">${v.options.map((o) => `<span class="chip">${esc(o)}</span>`).join("")}</div></div>
     <h3>Players (${v.lobby.length}/${ROOM_MAX})</h3>${v.lobby.map((n, i) => `<div class="opt" style="font-size:16px"><span class="rank">${i + 1}</span><span class="grow">${esc(n)}${i === 0 ? " (host)" : ""}${n === S.name ? " · you" : ""}</span></div>`).join("")}
-    <p class="muted">${v.nRounds ? `${v.nRounds} showdown round${v.nRounds > 1 ? "s" : ""} from: ${v.pool.map((k) => MINIS[k].emoji).join(" ")}` : "No showdown this time."}</p>`;
+    <p class="muted">${v.nRounds ? `${v.nRounds === "?" ? "A surprise number of" : v.nRounds} showdown round${v.nRounds !== 1 ? "s" : ""} from ${v.poolRandom ? "a surprise mix of games" : v.pool.map((k) => MINIS[k].emoji).join(" ")}` : "No showdown this time."}</p>`;
 }
 const send = (m) => { try { NET.host && NET.host.open && NET.host.send(m); } catch {} };
 function leaveRoom() { if (!confirm(S.mode === "host" ? "Close the room for everyone?" : "Leave this room?")) return; resetNet(); S.mode = "local"; go("home"); }
