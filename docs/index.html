@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Gavel</title>
+<meta name="description" content="A pass-the-phone party game for group decisions: secret ranks, one veto each, and a mini-game showdown.">
+<meta name="theme-color" content="#290f54">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gavel">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root { --gold:#ffc43d; --pink:#ff5c8c; --cyan:#59dbff; --card:rgba(255,255,255,.09) }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; min-height:100%; color:#fff; background:linear-gradient(#291254,#54174d) fixed;
+    font:16px/1.35 -apple-system,system-ui,"Segoe UI",sans-serif; -webkit-user-select:none; user-select:none; }
+  main { max-width:520px; margin:0 auto; padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px); min-height:100vh; display:flex; flex-direction:column }
+  h1 { font-size:36px; margin:4px 0 } h2 { margin:10px 0 } h3 { margin:16px 0 6px; font-size:14px; letter-spacing:1px; text-transform:uppercase; opacity:.7 }
+  .muted { opacity:.7; font-size:14px } .center { text-align:center }
+  .card { background:var(--card); border-radius:18px; padding:14px; margin:8px 0 }
+  button { font:700 17px -apple-system,system-ui,sans-serif; color:#fff; border:0; border-radius:16px; padding:14px 16px; background:rgba(255,255,255,.14); cursor:pointer; transition:transform .1s }
+  button:active { transform:scale(.96) } button:disabled { opacity:.35 } .gold { background:var(--gold); color:#2b1800 } .pink { background:var(--pink) }
+  .wide { width:100% } .row { display:flex; gap:8px; align-items:center } .row > .grow { flex:1 }
+  input { font:16px -apple-system,system-ui,sans-serif; width:100%; padding:12px 14px; border-radius:12px; border:0; background:rgba(255,255,255,.12); color:#fff; -webkit-user-select:text; user-select:text }
+  input::placeholder { color:rgba(255,255,255,.45) }
+  .chips { display:flex; flex-wrap:wrap; gap:8px } .chip { padding:8px 12px; border-radius:999px; background:var(--card); font-weight:600; display:flex; gap:8px; align-items:center }
+  .chip.on { background:var(--gold); color:#2b1800 } .chip .x { opacity:.6; font-weight:800 }
+  .opt { display:flex; align-items:center; gap:10px; padding:14px; border-radius:16px; background:var(--card); margin:8px 0; font-weight:700; font-size:18px }
+  .opt .rank { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.12); font-weight:900 }
+  .opt.ranked .rank { background:var(--gold); color:#2b1800 } .opt.vetoed { text-decoration:line-through; opacity:.5 } .opt .grow { flex:1 }
+  .veto { padding:7px 10px; font-size:14px; border-radius:10px } .veto.on { background:var(--pink) }
+  .big { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:14px }
+  .pad { width:100%; height:42vh; border-radius:28px; display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:900; touch-action:manipulation; background:var(--card) }
+  .bar { height:10px; border-radius:6px; background:rgba(255,255,255,.12); overflow:hidden } .bar div { height:100%; background:var(--gold) }
+  .podium { font-size:64px; margin:0 } .confetti { position:fixed; inset:0; pointer-events:none; overflow:hidden }
+  .confetti i { position:absolute; top:-20px; width:10px; height:16px; border-radius:3px; animation:fall linear forwards }
+  @keyframes fall { to { transform:translateY(110vh) rotate(720deg) } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="game.js"></script>
+</body>
+</html>
