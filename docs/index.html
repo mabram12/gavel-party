@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Gavel</title>
-<meta name="description" content="A pass-the-phone party game for group decisions: secret ranks, one veto each, and a mini-game showdown.">
+<meta name="description" content="A party game for group decisions: pass one phone or join a room on up to 5 phones. Secret ranks, one veto each, and a random mini-game showdown.">
 <meta name="theme-color" content="#290f54">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -37,10 +37,24 @@
   .podium { font-size:64px; margin:0 } .confetti { position:fixed; inset:0; pointer-events:none; overflow:hidden }
   .confetti i { position:absolute; top:-20px; width:10px; height:16px; border-radius:3px; animation:fall linear forwards }
   @keyframes fall { to { transform:translateY(110vh) rotate(720deg) } }
+  .roombar { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:14px; opacity:.85; margin:-4px 0 8px }
+  .mini-btn { padding:7px 12px; font-size:14px; border-radius:10px }
+  .code { font-size:44px; font-weight:900; letter-spacing:8px; color:var(--gold) } .codein { font-size:30px; font-weight:800; letter-spacing:10px; text-align:center; text-transform:uppercase }
+  .seg { display:flex; gap:6px } .seg button { flex:1; padding:10px 0 } .seg button.on { background:var(--gold); color:#2b1800 }
+  .grid16 { display:grid; grid-template-columns:repeat(4,1fr); gap:8px } .grid16 button { aspect-ratio:1; font-size:24px; padding:0 } .grid16 button.hit { background:#4de673; color:#032; opacity:.5 }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px } .grid2 button { padding:20px 0; font-size:18px }
+  .ans.right { background:#4de673; color:#032 } .ans.wrong { background:var(--pink) }
+  .beatcv, .bosscv { width:100%; height:52vh; border-radius:22px; background:rgba(0,0,0,.25); touch-action:none; display:block }
+  .shake { animation:shake .3s } @keyframes shake { 25% { transform:translateX(-6px) } 75% { transform:translateX(6px) } }
+  .toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 24px); transform:translate(-50%,20px); background:rgba(0,0,0,.8); padding:10px 16px; border-radius:20px; opacity:0; transition:.25s; pointer-events:none; z-index:99 }
+  .toast.on { opacity:1; transform:translate(-50%,0) }
 </style>
 </head>
 <body>
 <main id="app"></main>
+<script src="trivia.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="net.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
